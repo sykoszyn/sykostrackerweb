@@ -89,12 +89,14 @@ export class FaceitClient {
     });
   }
 
-  /** Paginated deep scan of match stat lines across full CS2 history (up to `maxMatches`, in pages of 100). */
+  /** Paginated deep scan across full CS2 history (up to `maxMatches`), falling back to /history + /matches/{id}/stats past FACEIT's 300-item /games/cs2/stats cap. */
   async deepStats(id: string, maxMatches = 1000, force = false): Promise<MatchStatLine[]> {
     const cap = Math.max(100, Math.min(2000, maxMatches));
-    return cached(`deepstats:${id}:${cap}`, { ttl: TTL.lifetime, swrMs: 24 * 3600_000, force }, async () => {
+    return cached(`deepstats:v2:${id}:${cap}`, { ttl: TTL.lifetime, swrMs: 24 * 3600_000, force }, async () => {
       const all: MatchStatLine[] = [];
       const seen = new Set<string>();
+
+      // 1. Fast bulk fetch via /games/cs2/stats (FACEIT caps this endpoint around ~300 items)
       for (let offset = 0; offset < cap; offset += MATCH_STATS_PAGE_SIZE) {
         let items: unknown[] = [];
         try {
@@ -117,6 +119,68 @@ export class FaceitClient {
         }
         if (items.length < MATCH_STATS_PAGE_SIZE) break;
       }
+
+      // 2. If FACEIT capped /games/cs2/stats early (e.g. at 300), walk /history up to `cap` and hydrate missing matches from /matches/{id}/stats
+      if (all.length < cap) {
+        const extraMatches: HistoryMatch[] = [];
+        for (let offset = 0; offset < cap; offset += 100) {
+          let page: HistoryMatch[] = [];
+          try {
+            page = await this.historyPage(id, { offset, limit: 100, force });
+          } catch {
+            break;
+          }
+          for (const hm of page) {
+            if (!seen.has(hm.matchId)) {
+              seen.add(hm.matchId);
+              extraMatches.push(hm);
+            }
+          }
+          if (page.length < 100) break;
+        }
+
+        // Hydrate older matches in small batches so we don't burst rate limits
+        const batchSize = 6;
+        for (let i = 0; i < extraMatches.length; i += batchSize) {
+          const batch = extraMatches.slice(i, i + batchSize);
+          const settled = await Promise.allSettled(
+            batch.map(async (hm): Promise<MatchStatLine | null> => {
+              const ms = await this.matchStats(hm.matchId);
+              if (!ms || !ms.map) return null;
+              for (const team of ms.teams) {
+                const ps = team.players.find((p) => p.playerId === id);
+                if (ps) {
+                  return {
+                    matchId: hm.matchId,
+                    map: ms.map,
+                    score: ms.score,
+                    win: team.win,
+                    kills: ps.kills,
+                    deaths: ps.deaths,
+                    assists: ps.assists,
+                    kd: ps.kd,
+                    kr: ps.kr,
+                    adr: ps.adr,
+                    hsPercent: ps.hsPercent,
+                    mvps: ps.mvps,
+                    tripleKills: ps.tripleKills,
+                    quadroKills: ps.quadroKills,
+                    pentaKills: ps.pentaKills,
+                    finishedAt: hm.finishedAt ?? hm.startedAt,
+                  };
+                }
+              }
+              return null;
+            }),
+          );
+          for (const res of settled) {
+            if (res.status === 'fulfilled' && res.value) {
+              all.push(res.value);
+            }
+          }
+        }
+      }
+
       return all.sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
     });
   }

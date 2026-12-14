@@ -1,6 +1,6 @@
 {
   "name": "sykostracker",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "private": true,
   "description": "SykosTracker \u2014 FACEIT / Counter-Strike 2 analytics browser extension",
   "type": "module",
