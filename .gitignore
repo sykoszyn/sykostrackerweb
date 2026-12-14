@@ -1,0 +1,9 @@
+node_modules
+dist
+*.zip
+.env
+.env.*
+!.env.example
+.wrangler
+dist-e2e
+dist-store

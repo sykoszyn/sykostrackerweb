@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens — SykosTracker "Ember Pro" identity. Dark esports telemetry UI. */
+:root,
+:host {
+  --st-bg: #07080a;
+  --st-panel: #0e1015;
+  --st-line: rgba(255, 255, 255, 0.08);
+  --st-ember: #ff6a1f;
+  --st-blood: #ef3346;
+  color-scheme: dark;
+}
+
+@layer base {
+  .st-root {
+    font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #f2f3f5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'tnum' 1, 'cv11' 1;
+  }
+  .st-root ::selection {
+    background: rgba(255, 106, 31, 0.35);
+  }
+  .st-root :focus-visible {
+    outline: 2px solid var(--st-ember);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .st-card {
+    @apply relative rounded-xl border border-white/[0.08] bg-gradient-to-b from-ink-850/95 to-ink-900/95;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 16px 36px -20px rgba(0, 0, 0, 0.95);
+  }
+  .st-label {
+    @apply font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-fog-500;
+  }
+  .st-num {
+    @apply font-display font-semibold tabular-nums tracking-tight;
+  }
+  .st-btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-150
+      active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
+  }
+  .st-btn-primary {
+    @apply st-btn bg-gradient-to-b from-ember-400 to-ember-500 text-ink-950 shadow-[0_0_20px_-4px_rgba(255,106,31,0.55)]
+      hover:from-ember-300 hover:to-ember-400 hover:shadow-[0_0_24px_-2px_rgba(255,106,31,0.75)] active:from-ember-500 active:to-ember-600;
+  }
+  .st-btn-ghost {
+    @apply st-btn border border-white/10 bg-white/[0.035] text-fog-100 hover:border-white/20 hover:bg-white/[0.08];
+  }
+  .st-input {
+    @apply w-full rounded-lg border border-white/10 bg-ink-950/90 px-3 py-2 text-[13px] text-fog-100 placeholder:text-fog-500
+      transition-colors focus:border-ember-500/70 focus:bg-ink-950 focus:outline-none focus:ring-2 focus:ring-ember-500/15;
+  }
+  .st-table th {
+    @apply st-label whitespace-nowrap px-3 py-2.5 text-left font-semibold;
+  }
+  .st-table td {
+    @apply whitespace-nowrap border-t border-white/[0.05] px-3 py-2 tabular-nums transition-colors;
+  }
+  .st-table tbody tr:hover td {
+    @apply bg-white/[0.025];
+  }
+  .st-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+  .st-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .st-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .st-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+  }
+  .st-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 106, 31, 0.45);
+  }
+}
+
+/* Diagonal hairline texture used on hero surfaces */
+.st-hatch {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 9px);
+}
+.st-glow {
+  background: radial-gradient(120% 140% at 0% 0%, rgba(255, 106, 31, 0.19), transparent 55%),
+    radial-gradient(90% 120% at 100% 0%, rgba(239, 51, 70, 0.12), transparent 60%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-root *,
+  .st-root *::before,
+  .st-root *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
